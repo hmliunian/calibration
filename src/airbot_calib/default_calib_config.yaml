@@ -1,0 +1,90 @@
+# 相机标定配置文件（打包默认配置）
+
+# 机械臂产品 / 连接配置
+arm:
+  product: airbot_play           # 默认产品：airbot_play (6 DOF) 或 airbot_p7 (7 DOF)
+  airbot_play:
+    host: localhost
+    port: 50051
+  airbot_p7:
+    host: 192.168.25.203
+    port: 50071
+
+intrinsic:
+  pattern_size: [8, 11]
+  square_size: 0.020
+  board_type: "chessboard"
+
+  image_format: "png"
+  image_size: [1280, 720]
+
+  min_images: 50
+  show_corners: true
+
+  # per-product 起始关节角；旧 list 形式仍兼容（按当前产品 DOF 校验长度）
+  init_joint_pose:
+    airbot_play: [-0.107, -0.311, 1.172, -1.374, 1.592, 1.540]
+    airbot_p7:   [0.0002979750912608671, -0.42189332842826843, -0.023882966263556465, -0.6892523765563965, 0.06931675970554352, 0.05155613645911217, -1.4152890044380188]
+  angle_span: 20
+  trans_span: 0.1
+
+  output_dir_hand: "intrinsic_hand"
+  output_dir_out_of_hand: "intrinsic_out_of_hand"
+
+extrinsic:
+  hand_in_eye:
+    marker_length: 0.083
+    marker_dict: "DICT_6X6_250"
+    marker_id: 0
+    sample_counts: 17
+    angle_span: 20
+    trans_span: 0.1
+    init_joint_pose:
+      airbot_play: [0, -0.8, 0.954, -1.57, 1.339, 1.544]
+      airbot_p7:   [0.0002979750912608671, -0.42189332842826843, -0.023882966263556465, -0.6892523765563965, 0.06931675970554352, 0.05155613645911217, -1.4152890044380188]
+    sample_frames: 60
+    # 可选：内参标定结果文件（camera_params.txt）路径
+    # 优先级：CLI --realsense-intrinsic-file/--usb-intrinsic-file > 此处 > 会话自动拾取 > 出厂内参
+    intrinsic_file: ""
+
+  hand_out_eye:
+    marker_length: 0.01125   # ArUco marker 边长 (米)，与眼在手上一致
+    marker_dict: "DICT_5X5_250"
+    marker_id: 0
+    board_to_end_mm:
+      airbot_play: [8, 0, 0]
+      airbot_p7:   [19.53, 0, 0]  # airbot_p7/p7c: ArUco 识别中心沿末端 +x 方向前进 19.53mm
+    init_joint_pose:
+      airbot_play: [-0.50, 0.087, 0.3, -1.524, -0.036, 1.5413]
+      airbot_p7:   [0.0002979750912608671, -0.42189332842826843, -0.023882966263556465, -0.6892523765563965, 0.06931675970554352, 0.05155613645911217, -1.4152890044380188]
+    dist_recommended_min: 0.2
+    dist_recommended_max: 0.5
+    # 可选：内参标定结果文件（camera_params.txt）路径，覆盖默认相机内参
+    intrinsic_file: ""
+    # 相机来源：realsense 或 orbbec
+    camera_source: orbbec
+
+grasp_demo:
+  aruco_dict: "9x12_15"
+  aruco_marker_id: 0
+  aruco_marker_size: 0.01125
+  end_effector_type: ""
+  gripper_close_width: 0.035
+  gripper_open_width: 0.095
+  approach_height: 0.05
+  grasp_offset_z: 0.05
+  place_x: 0.0
+  place_y: 0.0
+  grasp_count: 1
+    # aruco_dict: "6x6_250"        # 默认抓取二维码/Marker 字典
+    # aruco_marker_id: 0           # 默认抓取目标 ID
+    # aruco_marker_size: 0.04      # 默认抓取目标黑色边长，单位米（40mm）
+    # # 夹爪类型：留空时 airbot_p7 默认 umi_gripper_v3，airbot_play 默认 g2；显式配置可覆盖默认。
+    # end_effector_type: ""
+    # gripper_close_width: 0.035   # 夹取时夹爪宽度，单位米
+    # gripper_open_width: 0.095    # 兜底张开宽度；支持的夹爪会按类型使用全开位置
+    # approach_height: 0.05        # 手动 d 下探距离，单位米
+    # grasp_offset_z: 0.02         # Marker 坐标系 Z 偏移，单位米
+    # place_x: 0.0                 # 放置点相对抓取点的 base X 偏移，单位米
+    # place_y: 0.0                 # 放置点相对抓取点的 base Y 偏移，单位米
+    # grasp_count: 1

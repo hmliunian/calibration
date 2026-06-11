@@ -1,0 +1,108 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "airbot_calib"
+version = "0.1.1.dev2"
+description = "Airbot Play 相机标定工具"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{name = "Hanyang Shao", email = "shy757@126.com"}]
+license = {text = "Apache-2.0"}
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: OS Independent",
+    "Topic :: Scientific/Engineering :: Physics",
+]
+
+dependencies = [
+    "numpy>=1.20.0",
+    "scipy>=1.7.0",
+    "opencv-python>=4.5.0",
+    "pyrealsense2>=2.50.0",
+    "pyorbbecsdk2",
+    "matplotlib>=3.4.0",
+    "pyyaml>=5.4.0",
+]
+
+[dependency-groups]
+dev = [
+    "build>=1.2.1",
+    "pre-commit>=3.5.0",
+]
+
+
+[project.scripts]
+airbot-calib = "airbot_calib.cli:main"
+
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+include = ["airbot_calib*"]
+
+[tool.setuptools.package-data]
+airbot_calib = [
+    "default_calib_config.yaml",
+]
+
+play_dynamics = [
+    # URDF 文件
+    "resources/**/*.urdf",
+    "resources/**/*.URDF",
+    # MuJoCo 模型
+    "resources/**/*.xml",
+    "resources/**/*.mjcf",
+    # Mesh 文件
+    "resources/**/*.stl",
+    "resources/**/*.STL",
+    "resources/**/*.obj",
+    "resources/**/*.OBJ",
+    # 轨迹参数
+    "resources/**/*.mat",
+    # MATLAB 函数
+    "resources/**/*.m",
+    # 其他资源
+    "resources/**/*.png",
+    "resources/**/*.zip",
+]
+
+[tool.black]
+line-length = 100
+target-version = ['py38', 'py39', 'py310', 'py311']
+include = '\.pyi?$'
+extend-exclude = '''
+/(
+    \.git
+    | \.hg
+    | \.mypy_cache
+    | \.tox
+    | \.venv
+    | _build
+    | buck-out
+    | build
+    | dist
+)/
+'''
+
+[tool.isort]
+profile = "black"
+line_length = 100
+skip_gitignore = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

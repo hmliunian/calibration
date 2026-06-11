@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/home/xiaoxin/miniconda3/envs/airbot_cabinet/bin/python -c ' *)",
+      "Bash(/home/xiaoxin/miniconda3/envs/airbot_cabinet/bin/python -m airbot_calib.cli --help)"
+    ]
+  }
+}

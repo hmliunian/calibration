@@ -1,0 +1,23 @@
+# Camera Calibration Results (2026-05-31 15:42:44)
+
+[Camera Info]
+相机来源: realsense
+相机SN号: 215222076866
+相机profile: 640x480@30
+
+[Intrinsic Matrix]
+fx, fy, cx, cy
+602.57009403 0.00000000 324.98573807
+0.00000000 602.43402469 243.46244613
+0.00000000 0.00000000 1.00000000
+
+[Distortion Coefficients]
+k1, k2, p1, p2, k3
+0.01559826
+0.70223153
+-0.00103906
+-0.00003534
+-2.51358889
+
+[Mean Reprojection Error]
+0.010418 pixels

@@ -1,0 +1,59 @@
+default:
+  image: registry.qiuzhi.tech/mirror/library/python:3.12
+  tags:
+    - linux/amd64
+
+variables:
+  DOCKER_HOST: tcp://dockerhost:2375
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_BUILDKIT: '1'
+  HTTP_PROXY: ${PROXY_URL}
+  HTTPS_PROXY: ${PROXY_URL}
+  ALL_PROXY: ${PROXY_URL}
+  http_proxy: ${PROXY_URL}
+  https_proxy: ${PROXY_URL}
+  all_proxy: ${PROXY_URL}
+  NO_PROXY: "localhost,git.qiuzhi.tech,registry.qiuzhi.tech"
+  no_proxy: "localhost,git.qiuzhi.tech,registry.qiuzhi.tech"
+  GIT_DEPTH: 0
+  GIT_SUBMODULE_STRATEGY: recursive
+  GIT_SUBMODULE_DEPTH: 1
+
+stages:
+  - test
+  - build
+
+style-test:
+  stage: test
+  tags:
+    - linux/amd64
+  image: registry.qiuzhi.tech/library/pre-commit:1.0
+  variables:
+    PIP_INDEX_URL: "https://${MIRROR_HOST}/pypi/simple"
+    PRE_COMMIT_HOME: "${CI_PROJECT_DIR}/.cache/pre-commit"
+  cache:
+    key: pre-commit
+    paths:
+      - .cache/pre-commit
+  before_script:
+    - pre-commit install
+  script:
+    - pre-commit run --all-files
+
+build_wheel-x86_64:
+  stage: build
+  needs:
+    - job: style-test
+      artifacts: false
+  tags:
+    - linux/amd64
+  variables:
+    PIP_INDEX_URL: "https://${MIRROR_HOST}/pypi/simple"
+  before_script:
+    - pip install build setuptools wheel
+  script:
+    - python scripts/ci_dev_version.py --write
+    - python -m build --no-isolation
+  artifacts:
+    paths:
+      - dist/
