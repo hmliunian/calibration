@@ -62,12 +62,22 @@ extrinsic:
 
   # 眼在手外 - 标定板在机械臂末端，相机固定，标定 camera-to-base（仅手动标定）
   hand_out_eye:
-    marker_length: 0.01125   # ArUco marker 边长 (米)，与眼在手上一致
-    marker_dict: "DICT_5X5_250"  # ArUco 字典类型
-    marker_id: 0  # 眼在手外也使用 6x6 ArUco ID=0；null 表示不过滤 ID
+    # 标定板模式：
+    #   charuco —— ChArUco 整板检测（棋盘格+板内 marker），用整块板解一个稳定位姿（推荐）
+    #   aruco   —— 单 ArUco marker 检测（旧行为）；缺省即 aruco，保证向后兼容
+    board_type: "charuco"
+    # 注意：本板标注为 "9x12"，但 OpenCV 的 (squaresX, squaresY) 顺序与之相反，
+    # 实测需填 squaresX=12, squaresY=9 才能识别（已用实拍图验证，88/88 角点）。
+    charuco_squares_x: 12         # 列方向格子数 (squaresX)
+    charuco_squares_y: 9          # 行方向格子数 (squaresY)
+    charuco_square_length: 0.015  # 棋盘格边长 (米) = 15mm
+    marker_length: 0.01125   # 板内 ArUco marker 边长 (米) = 11.25mm
+    marker_dict: "DICT_5X5_250"  # 必须与板生成时的字典完全一致（_50/_100/_250/_1000），否则检测不到
+    marker_id: 0  # 仅 aruco 模式生效（charuco 模式忽略）；null 表示不过滤 ID
+    # 标定板偏移：charuco 模式下位姿参考点为「板中心」，此处填末端 → 板中心的偏移
     board_to_end_mm:
       airbot_play: [8, 0, 0]        # airbot_play: 保持原 6DOF 偏移
-      airbot_p7:   [19.53, 0, 0]    # airbot_p7/p7c: ArUco 识别中心沿末端 +x 方向前进 19.53mm
+      airbot_p7:   [19.53, 0, 0]    # airbot_p7/p7c: 末端 +x 方向到板中心的偏移 (mm)
     init_joint_pose:
       airbot_play: [-0.50, 0.087, 0.3, -1.524, -0.036, 1.5413]
       airbot_p7:   [0.0002979750912608671, -0.42189332842826843, -0.023882966263556465, -0.6892523765563965, 0.06931675970554352, 0.05155613645911217, -1.4152890044380188]

@@ -506,11 +506,25 @@ def step3_calibrate_hand_out_eye(args=None, product: ProductName | None = None):
     if isinstance(board_to_end_mm, dict):
         board_to_end_mm = board_to_end_mm.get(product, [8, 0, 0])
 
+    board_type = str(hand_out_eye_config.get("board_type", "aruco")).strip().lower()
+    is_charuco = board_type == "charuco"
+
     print("\n配置信息:")
     print(f"  机械臂产品: {PRODUCT_LABELS[product]}")
     print(f"  相机来源: {camera_source}")
-    print(f"  Marker 边长: {hand_out_eye_config.get('marker_length', 0.096)} m")
-    print(f"  标定板相对末端 (mm): {board_to_end_mm}")
+    if is_charuco:
+        print(
+            f"  标定板: ChArUco "
+            f"{hand_out_eye_config.get('charuco_squares_x', 9)}x"
+            f"{hand_out_eye_config.get('charuco_squares_y', 12)}, "
+            f"格子 {hand_out_eye_config.get('charuco_square_length', 0.015)} m / "
+            f"marker {hand_out_eye_config.get('marker_length', 0.01125)} m, "
+            f"字典 {hand_out_eye_config.get('marker_dict', 'DICT_5X5_250')}"
+        )
+        print(f"  标定板中心相对末端 (mm): {board_to_end_mm}")
+    else:
+        print(f"  Marker 边长: {hand_out_eye_config.get('marker_length', 0.096)} m")
+        print(f"  标定板相对末端 (mm): {board_to_end_mm}")
     d_min = hand_out_eye_config.get("dist_recommended_min", 0.2)
     d_max = hand_out_eye_config.get("dist_recommended_max", 0.5)
     print(f"  建议拍摄距离: {d_min}-{d_max} m")
@@ -520,7 +534,10 @@ def step3_calibrate_hand_out_eye(args=None, product: ProductName | None = None):
     print("\n注意: 标定板安装在机械臂末端，相机固定；将标定 camera-to-base。")
     print("请确保:")
     print("  1. 机械臂已正确连接")
-    print("  2. 末端已安装 ArUco 标定板（6x6, ID=0，与眼在手上尺寸一致）")
+    if is_charuco:
+        print("  2. 末端已安装 ChArUco 整板（字典/格子数需与 YAML 完全一致）")
+    else:
+        print("  2. 末端已安装 ArUco 标定板（6x6, ID=0，与眼在手上尺寸一致）")
     print("  3. 相机固定且能看见末端标定板")
     print("  模式: 手动标定（重力补偿，按 s 保存位姿，按 q 结束）")
 

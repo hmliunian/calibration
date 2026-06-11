@@ -65,6 +65,33 @@ extrinsic:
 - `board_to_end_mm` 的精度直接决定标定精度上限：用卡尺/量规测量到 **1mm** 以内。
 - `marker_length` 必须与实际打印的标定板一致，**包含白边**按 ArUco 标定板定义边长。
 
+### 2.1 ChArUco 整板模式（推荐）
+
+如果末端装的是 **ChArUco 板**（棋盘格 + 格内 ArUco marker），用整块板解算位姿比单个
+小 marker 稳得多、准得多。把 `board_type` 设为 `charuco` 并填写板的几何参数：
+
+```yaml
+extrinsic:
+  hand_out_eye:
+    board_type: "charuco"            # charuco=整板检测；aruco=单 marker（旧行为，默认）
+    charuco_squares_x: 12            # 列方向格子数 (squaresX)；标注 "9x12" 的板实测为 (12, 9)
+    charuco_squares_y: 9             # 行方向格子数 (squaresY)
+    charuco_square_length: 0.015     # 棋盘格边长（米）= 15mm
+    marker_length: 0.01125           # 格内 ArUco 边长（米）= 11.25mm
+    marker_dict: "DICT_5X5_250"      # 必须与板生成时的字典完全一致
+    board_to_end_mm:                 # 末端 → 板【中心】偏移（mm）
+      airbot_play: [8, 0, 0]
+      airbot_p7:   [19.53, 0, 0]
+    init_joint_pose: { ... }         # 必填，同上
+```
+
+**ChArUco 模式要点**：
+- **字典必须完全匹配**：`marker_dict` 的位数与数量（`DICT_5X5_50/_100/_250/_1000`）要和生成/打印这块板时用的字典一致，否则识别不到 marker。
+- **`squares_x`/`squares_y` 对应板的列/行格子数，且顺序就是 OpenCV 的 `(squaresX, squaresY)`**，**不一定等于板上标注的 "AxB"**。本仓库随附的 "CharuCo-200 / 9x12" 板，实测必须填 `squares_x=12, squares_y=9`（用实拍图验证可识别 88/88 角点、重投影 ~1px）。若识别到 marker 但 `charuco_corners=0`，基本就是这两个值反了，**互换即可**。
+- **位姿参考点是「板中心」**：`board_to_end_mm` 填末端到**板几何中心**的偏移，而不是某个角点或某个 marker 中心。
+- `marker_id` 在 charuco 模式下**被忽略**（整板用到全部 marker）。
+- 采样窗口左上角的 `X/Y/Z` 与距离表示**板中心**到相机的位置；ArUco 单 marker 模式（`board_type: aruco` 或缺省）行为不变。
+
 ---
 
 ## 3. 标准操作流程
@@ -146,7 +173,7 @@ uv run airbot-calib
 
 | 现象 | 处理 |
 |------|------|
-| 持续显示 "ArUco not detected" | 检查标定板朝向、光照；确认 `marker_length` 与实物一致；确认 ArUco 字典配置正确 |
+| 持续显示 "ArUco not detected" / "ChArUco board not detected" | 检查标定板朝向、光照；确认 `marker_length` 与实物一致、ArUco 字典配置正确；ChArUco 模式还需确认 `marker_dict` 与板一致、必要时互换 `charuco_squares_x/y` |
 | 距离始终红色 | 调节相机或机械臂位置，把工作空间调到 `0.2-0.5m` 范围 |
 | 按 `s` 无反应 | 终端会打印"未检测到 ArUco，无法保存"；调整后再试 |
 | 机械臂不能拖动 | 确认进入重力补偿成功；再次尝试 `step3` 前先手动退出重力补偿 |

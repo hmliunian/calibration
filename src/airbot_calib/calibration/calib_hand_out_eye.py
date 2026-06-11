@@ -14,6 +14,7 @@ from airbot_calib.arm import ProductName, create_arm_client
 from airbot_calib.calibration.calib_cam_intrisics import load_camera_params
 from airbot_calib.detect.airbot_camera import RealsenseCamera  # noqa: F401  保留以兼容外部 import
 from airbot_calib.detect.aruco import AirbotAruco
+from airbot_calib.detect.charuco import AirbotCharuco
 from airbot_calib.detect.camera_factory import create_camera
 
 import matplotlib
@@ -123,6 +124,11 @@ class HandOutEyeCalibrator:
         self.marker_length = float(cfg.get("marker_length", 0.096))
         self.marker_dict = cfg.get("marker_dict", "DICT_6X6_250")
         self.marker_id = cfg.get("marker_id", 0)
+        # board_type: "charuco" 使用整板检测；"aruco"（默认）走单 marker，保持旧行为
+        self.board_type = str(cfg.get("board_type", "aruco")).strip().lower()
+        self.charuco_squares_x = int(cfg.get("charuco_squares_x", 9))
+        self.charuco_squares_y = int(cfg.get("charuco_squares_y", 12))
+        self.charuco_square_length = float(cfg.get("charuco_square_length", 0.015))
         self.board_to_end_mm = self._resolve_board_to_end_mm(
             cfg.get("board_to_end_mm", [8, 0, 0]),
             self.product,
@@ -163,13 +169,33 @@ class HandOutEyeCalibrator:
             except Exception as e:
                 print(f"警告: 读取内参文件失败，沿用默认内参: {e}")
 
-        self.aruco_detector = AirbotAruco(
-            aruco_dict=self._resolve_aruco_dict(self.marker_dict),
-            camera_matrix=self.camera_matrix,
-            dist_coeffs=self.dist_coeffs,
-            marker_size=self.marker_length,
-            target_ids=[self.marker_id] if self.marker_id is not None else None,
-        )
+        if self.board_type == "charuco":
+            sq_mm = self.charuco_square_length * 1000
+            mk_mm = self.marker_length * 1000
+            print(
+                f"标定板模式: ChArUco 整板 "
+                f"({self.charuco_squares_x}x{self.charuco_squares_y}, "
+                f"格子 {sq_mm:.2f}mm / marker {mk_mm:.2f}mm, {self.marker_dict})"
+            )
+            self.detector = AirbotCharuco(
+                dictionary=self._resolve_aruco_dict(self.marker_dict),
+                squares_x=self.charuco_squares_x,
+                squares_y=self.charuco_squares_y,
+                square_length=self.charuco_square_length,
+                marker_length=self.marker_length,
+                camera_matrix=self.camera_matrix,
+                dist_coeffs=self.dist_coeffs,
+            )
+        else:
+            self.detector = AirbotAruco(
+                aruco_dict=self._resolve_aruco_dict(self.marker_dict),
+                camera_matrix=self.camera_matrix,
+                dist_coeffs=self.dist_coeffs,
+                marker_size=self.marker_length,
+                target_ids=[self.marker_id] if self.marker_id is not None else None,
+            )
+        # 兼容旧属性名（外部若引用 aruco_detector 仍可用）
+        self.aruco_detector = self.detector
 
         print(f"正在连接 AIRBOT 机械臂（产品: {self.product}）...")
         self.robot = create_arm_client(self.product, host=self.host, port=self.port)
@@ -292,7 +318,7 @@ class HandOutEyeCalibrator:
                 image = self.camera.get_bgr()
                 if image is None:
                     continue
-                vis_image, Rmats, rvecs, tvecs, ids, _ = self.aruco_detector.detect(
+                vis_image, Rmats, rvecs, tvecs, ids, _ = self.detector.detect(
                     image, putAxis=True
                 )
                 d_min, d_max = self.dist_recommended_min, self.dist_recommended_max
@@ -321,7 +347,9 @@ class HandOutEyeCalibrator:
                 else:
                     cv2.putText(
                         vis_image,
-                        "ArUco not detected",
+                        "ChArUco board not detected"
+                        if self.board_type == "charuco"
+                        else "ArUco not detected",
                         (x_left, y_line1),
                         font,
                         font_scale1,
@@ -579,8 +607,15 @@ class HandOutEyeCalibrator:
         with open(txt_file, "w", encoding="utf-8") as f:
             f.write(f"眼在手外标定原始数据 - {datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
             f.write(f"样本数量: {len(self.raw_data)}\n")
-            f.write(f"ArUco marker 边长: {self.marker_length} m\n")
-            f.write(f"标定板到末端偏移: {self.board_to_end_mm} mm\n")
+            if self.board_type == "charuco":
+                f.write(
+                    f"标定板: ChArUco {self.charuco_squares_x}x{self.charuco_squares_y}, "
+                    f"格子 {self.charuco_square_length} m / marker {self.marker_length} m, "
+                    f"字典 {self.marker_dict}（位姿参考点=板中心）\n"
+                )
+            else:
+                f.write(f"ArUco marker 边长: {self.marker_length} m\n")
+            f.write(f"标定板到末端偏移(板中心): {self.board_to_end_mm} mm\n")
             f.write("=" * 80 + "\n\n")
 
             for i, data in enumerate(self.raw_data):

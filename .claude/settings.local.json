@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(uv run *)"
+      "Bash(uv run *)",
+      "Bash(env)",
+      "Bash(echo \"proxy=$\\(git config --get http.proxy\\)$\\(env)"
     ]
   }
 }
